@@ -1,0 +1,20 @@
+import express from "express";
+import { loginAdmin } from "../controllers/authController.js";
+import protect from "../middleware/authMiddleware.js";
+
+const router = express.Router();
+
+router.post("/login", loginAdmin);
+
+router.get("/me", protect, (req, res) => {
+  res.json({
+    success: true,
+    admin: {
+      id: req.admin._id,
+      name: req.admin.name,
+      email: req.admin.email,
+    },
+  });
+});
+
+export default router;
