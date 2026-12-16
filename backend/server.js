@@ -1,3 +1,4 @@
+
 import "dotenv/config";
 import dns from "node:dns";
 import express from "express";
@@ -9,16 +10,26 @@ import connectDB from "./config/db.js";
 import authRoutes from "./routes/authRoutes.js";
 import serviceRoutes from "./routes/serviceRoutes.js";
 
-// DNS configuration
 dns.setServers(["8.8.8.8", "1.1.1.1"]);
 
 const app = express();
 
 app.use(helmet());
 
+const allowedOrigins = [
+  "http://localhost:5173",
+  process.env.CLIENT_URL,
+].filter(Boolean);
+
 app.use(
   cors({
-    origin: process.env.CLIENT_URL,
+    origin: (origin, callback) => {
+      if (!origin || allowedOrigins.includes(origin)) {
+        callback(null, true);
+      } else {
+        callback(new Error("Not allowed by CORS"));
+      }
+    },
   })
 );
 
@@ -33,7 +44,6 @@ app.use(
   })
 );
 
-// Health check
 app.get("/api/health", (req, res) => {
   res.json({
     success: true,
@@ -41,11 +51,9 @@ app.get("/api/health", (req, res) => {
   });
 });
 
-// API routes
 app.use("/api/auth", authRoutes);
 app.use("/api/services", serviceRoutes);
 
-// Start server
 const PORT = process.env.PORT || 5000;
 
 const startServer = async () => {
@@ -53,7 +61,7 @@ const startServer = async () => {
     await connectDB();
 
     app.listen(PORT, () => {
-      console.log(`Server running on http://localhost:${PORT}`);
+      console.log(`Server running on port ${PORT}`);
     });
   } catch (error) {
     console.error("Server startup failed:", error.message);
